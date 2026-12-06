@@ -96,4 +96,6 @@ A location write without its required name returns `422`:
 }
 ```
 
+Creating a location in a locator that already holds as many locations as its plan includes returns the same `422` shape, with the reason under `errors.locations`.
+
 V1 retains its existing error shapes. The [V2 error reference](/api/errors) describes the V2 contract.
