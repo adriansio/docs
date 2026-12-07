@@ -161,4 +161,4 @@ Do not send an hours array or weekday objects containing `open`/`close` keys.
 The response's `socials` list is derived; send individual public social field names when writing.
 POST can geocode synchronously when either coordinate is missing or zero. Supplying both nonzero coordinates avoids depending on a geocoding result. Check `geocoding.status` in the response: `approximate` means only a rough match was found, such as the town or postcode area, and the location was placed there. Zero passes validation, but POST and PUT retain this older geocoding behavior; PATCH preserves supplied zero coordinates.
 
-Errors: `401`, `403`, `404`, `422`, `429`. Invalid input does not create a partially populated location. See [errors](/api/errors).
+Errors: `401`, `403`, `404`, `409`, `422`, `429`. Invalid input does not create a partially populated location. A locator that already holds as many locations as its plan includes returns `422` with the reason under `errors.locations` ([location limit](/api/errors#location-limit)). See [errors](/api/errors).

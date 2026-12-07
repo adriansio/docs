@@ -13,6 +13,7 @@ Use the HTTP status to decide whether to correct your request or retry it.
 | 401 | Authentication failed | Check your Bearer token |
 | 403 | API access or a token permission is missing | Check the locator and token permissions |
 | 404 | Locator/location was not found or is outside your access | Check both public IDs and locator membership |
+| 409 | Another request is creating a location in the same locator at that moment | Send the request again |
 | 422 | Request validation failed | Correct the named fields |
 | 429 | Rate limit reached | Wait for `Retry-After` |
 | 500 | Server error | Check the result before retrying a write |
@@ -36,6 +37,21 @@ This limit applies to parameter names. Square brackets inside a parameter value 
 
 The `message` summarizes the failure. The `errors` object identifies each invalid field; messages can differ depending on the request.
 A rejected V2 location update does not save a subset of its fields.
+
+## Location limit
+
+A locator holds as many locations as its plan includes. When it already holds that many, creating a location returns `422`, creates nothing, and names the reason under `errors.locations`:
+
+```json
+{
+  "message": "Your plan includes … locations and you have reached that limit. Upgrade to add more. You can upgrade at: https://storerocket.io/app/upgrade",
+  "errors": {
+    "locations": ["Your plan includes … locations and you have reached that limit. Upgrade to add more. You can upgrade at: https://storerocket.io/app/upgrade"]
+  }
+}
+```
+
+Retrying does not help: upgrade the plan or delete locations first. Updating an existing location is never refused by this limit.
 
 ### Empty hours and incomplete weeks
 
