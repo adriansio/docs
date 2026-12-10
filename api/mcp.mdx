@@ -103,7 +103,7 @@ Start with `list-store-locators`: every other tool takes a `locator_id` from it 
 | `delete-button` | Delete a button | Delete a button from every location, with each location's own link, permanently | Delete locations |
 | `get-analytics-overview` | Locator performance | Views, searches, searches with no results, clicks and leads for a date range, next to the period before | See analytics |
 | `get-top-searches` | Top searches | The most searched places and words, with how many found nothing | See analytics |
-| `get-searches-with-no-results` | Unmet demand | Where visitors searched and found no location nearby | See analytics |
+| `get-searches-with-no-results` | Unmet demand | Where visitors searched and found no location nearby; with `farther_than`, the places searched from farther than that distance from every location (25, 50, 100 or 150 miles; 40, 80, 160 or 250 when the locator measures in kilometers) | See analytics |
 | `get-most-clicked-locations` | Most clicked locations | The most clicked locations, by kind of click (opened, directions, calls, emails, website, buttons) | See analytics |
 
 Every tool declares its title, an output schema, and whether it reads, writes or deletes (read-only, destructive, idempotent and open-world hints).
