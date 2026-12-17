@@ -40,14 +40,15 @@ Search nearby locations, filter by keywords or tags, check live open-now status,
 | --- | --- | --- | --- |
 | `lat`, `lng` | number | — | Search center coordinates (must be provided together). Recommended for typed place search using a browser place picker. |
 | `near` | string | — | Place or postal code to geocode server-side (daily quota bounded; prefer browser place picker + `lat`/`lng`). |
+| `bounds` | string | — | Map viewport bounding box `sw_lat,sw_lng,ne_lat,ne_lng` (supports antimeridian wrap for pan-and-zoom map searches). |
 | `search` | string | — | Keyword filter across location names, addresses, cities, states, and postcodes (zero geocoding cost). |
 | `radius` | number | locator default | Search radius (`> 0` up to `20000`). Requires `lat`/`lng` or `near`. |
-| `unit` | string | `auto` | Distance unit: `mi`, `km`, or `auto` (resolved from the search center). |
-| `filters` | string | — | Comma-separated opaque filter IDs (`f_...`) or filter slugs. |
+| `unit` | string | `auto` | Distance unit: `mi`, `km`, or `auto` (resolves miles for US/GB/LR/MM and kilometers elsewhere from visitor country). |
+| `filters` | string | — | Comma-separated opaque filter IDs (`f_...`) from `GET /filters`. |
 | `match` | string | `grouped` | Filter matching mode: `grouped` (OR within a group, AND across groups), `any`, or `all`. |
 | `open_now` | boolean | `false` | Return only locations currently open in their own timezone (including dated special hours). |
 | `fallback` | boolean | `false` | When `true` and zero locations match inside `radius`, widen distance to return the nearest matching locations while keeping active filters (`meta.fallback: true`). |
-| `fields` | string | `full` | `full` returns full public location objects; `pins` returns compact map pin records (`id`, `name`, `lat`, `lng`, `marker`, `open_now`). |
+| `fields` | string | `full` | `full` returns full public location objects; `pins` returns compact map pin records (`id`, `name`, `lat`, `lng`, `marker_url`, `filter_ids`). |
 | `all` | boolean | `false` | With `fields=pins`, returns up to `5000` lightweight pins in one response. |
 | `limit` | integer | `50` | Page size (`1`–`500`, or up to `5000` when `all=true&fields=pins`). |
 | `offset` | integer | `0` | Pagination offset (`0`–`10000`). |
@@ -147,7 +148,7 @@ Custom front-ends should report page views, committed searches, location clicks,
 
 ## Errors and headers
 
-Every response includes `X-Request-Id`, `Cache-Control: private, no-store, max-age=0`, and `Vary: Origin`. Errors follow a consistent structured format:
+Every response includes `X-Request-Id` and `Vary: Origin`. Successful `GET` reads return `Cache-Control: private, max-age=60`; errors and `POST /events` return `Cache-Control: private, no-store, max-age=0`. Errors follow a consistent structured format:
 
 ```json
 {
