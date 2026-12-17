@@ -44,9 +44,17 @@
         ]
       },
       {
+        "group": "Public Search API",
+        "pages": [
+          "api/public-search",
+          "api/public-search-events"
+        ]
+      },
+      {
         "group": "Integration guides",
         "pages": [
           "api/sync-locations",
+          "widget/javascript-events",
           "widget/cta-click"
         ]
       },

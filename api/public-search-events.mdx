@@ -1,0 +1,110 @@
+---
+title: 'Headless visitor events'
+description: 'Send browser page views, searches, location clicks, CTA clicks, and filter selections from a custom locator UI to StoreRocket Analytics.'
+---
+
+When you build a custom store locator on the [Public Search API](/api/public-search), API `GET` requests are tracked separately as API reads so caches, prefetchers, and server proxies never skew your visitor metrics.
+
+To populate your StoreRocket Analytics dashboards (Overview, Views, Searches, No-results demand, Clicks, Locations, Live, and Visitors), send real visitor actions from the visitor's browser to `POST /events`.
+
+## Endpoint
+
+`POST /api/public/v1/{publicToken}/events`
+
+- **Browser-only:** Must be sent directly from the visitor's browser with a valid `Origin` or `Referer`. Server scripts (`curl`, Node/Python/PHP HTTP clients) are rejected with `403 BROWSER_ONLY_ENDPOINT`.
+- **Beacon & JSON friendly:** Accepts both `application/json` and `text/plain` (so `navigator.sendBeacon` works without triggering a CORS preflight).
+- **Single or batch:** Send either one event object or `{"events": [...]}` containing `1` to `20` events.
+- **Retry safe:** Every event requires a unique `event_id` (1–64 chars, e.g. `crypto.randomUUID()`). Retries with the same `event_id` deduplicate atomically for 24 hours.
+- **Opaque IDs only:** Pass only the opaque IDs returned by Public Search API v1 (`location_id`, `f_...` for filters, `b_...` for CTAs). Numeric IDs are rejected with `422`.
+
+## Event types
+
+| `type` | Required fields | Optional fields |
+| --- | --- | --- |
+| `page_view` | `event_id`, `type` | `page_url`, `referrer`, `occurred_at` |
+| `search` | `event_id`, `type` | `query` (max 120 chars), `lat`, `lng`, `radius`, `unit` (`mi` \| `km`), `results_count`, `location_id` (first visible match; **omit when `results_count` is `0`**), `filter_ids` (`f_...` array), `page_url`, `referrer`, `occurred_at` |
+| `location_click` | `event_id`, `type`, `location_id` | `click_type` (`result` default, `directions`, `phone`, `email`, `website`), `page_url`, `referrer`, `occurred_at` |
+| `cta_click` | `event_id`, `type`, `location_id`, `cta_id` (`b_...`) | `page_url`, `referrer`, `occurred_at` |
+| `filter_select` | `event_id`, `type`, `filter_id` (`f_...`) | `page_url`, `referrer`, `occurred_at` |
+
+## Browser example
+
+```js
+const SR_PUBLIC_API = 'https://storerocket.io/api/public/v1/pub_YOUR_TOKEN';
+
+function trackSrEvent(event) {
+  const payload = JSON.stringify({
+    event_id: crypto.randomUUID(),
+    page_url: window.location.href,
+    referrer: document.referrer || undefined,
+    ...event,
+  });
+  const url = `${SR_PUBLIC_API}/events`;
+  if (navigator.sendBeacon) {
+    const ok = navigator.sendBeacon(url, new Blob([payload], { type: 'text/plain' }));
+    if (ok) return;
+  }
+  fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: payload,
+    keepalive: true,
+  }).catch(() => {});
+}
+
+// 1. Once when the locator renders for a visitor
+trackSrEvent({ type: 'page_view' });
+
+// 2. Once per committed search (omit location_id when results_count === 0)
+trackSrEvent({
+  type: 'search',
+  query: 'Austin, TX',
+  lat: 30.2672,
+  lng: -97.7431,
+  radius: 25,
+  unit: 'mi',
+  results_count: results.length,
+  location_id: results[0]?.id ?? null,
+  filter_ids: selectedFilterIds,
+});
+
+// 3. When a visitor selects a store or taps Directions / Call / Email / Website
+trackSrEvent({
+  type: 'location_click',
+  location_id: location.id,
+  click_type: 'directions',
+});
+
+// 4. When a visitor taps a custom Call to Action button (opaque b_... id)
+trackSrEvent({
+  type: 'cta_click',
+  location_id: location.id,
+  cta_id: cta.id,
+});
+
+// 5. When a visitor explicitly selects a filter chip (opaque f_... id)
+trackSrEvent({
+  type: 'filter_select',
+  filter_id: filter.id,
+});
+```
+
+## Response
+
+Accepted requests return HTTP `202 Accepted`:
+
+```json
+{
+  "accepted": 1,
+  "deduplicated": 0,
+  "filtered": 0,
+  "request_id": "req_..."
+}
+```
+
+- `deduplicated` counts events whose `event_id` was already accepted within the last 24 hours.
+- `filtered` counts events dropped by automated/bot checks or your account's excluded IPs.
+
+## Verify events in the Developer Portal
+
+After publishing your custom locator, open it in a real browser, run a search, and click a location. Then open **Account → Public API** (`https://storerocket.io/app/developer/public-api`) and check the **Visitor event tracking (/events)** strip: it shows **Receiving events** alongside the last accepted view, search, click, filter, and page URL.
