@@ -1,0 +1,102 @@
+---
+title: 'Widget JavaScript events (StoreRocket.on)'
+description: 'Listen for ready, search, filter, select, and sanitized action click events across standard and SPA StoreRocket embeds.'
+---
+
+StoreRocket embeds expose a unified event API on `window.StoreRocket` so your site can react when a locator finishes loading, a visitor searches or filters, or someone clicks Directions, Call, Email, Website, or a Call to Action button.
+
+Works identically across standard embeds (`/locator.js`, `/js/widget-mb.js`, `/js/widget.js`) and SPA embeds (`/widget.js`).
+
+## Subscribe before or after load
+
+### Register before the script loads (`_q` queue)
+
+Queue listeners before the embed script executes so you never miss the opening `ready` event:
+
+```html
+<script>
+  window.StoreRocket = window.StoreRocket || { _q: [] };
+  window.StoreRocket._q.push([
+    'on',
+    'ready',
+    (detail) => {
+      console.log('Locator ready:', detail.account, detail.provider);
+    },
+  ]);
+</script>
+```
+
+### Register after the script loads (late `ready` replay)
+
+Calling `StoreRocket.on('ready', fn)` after a locator has already mounted automatically replays `ready` **once per currently mounted locator**:
+
+```js
+const unsubscribe = window.StoreRocket.on('ready', ({ account, provider, instance, container }) => {
+  console.log('Ready on', container, account, provider);
+});
+```
+
+Only `ready` replays to late subscribers. Past searches, selections, and clicks never replay.
+
+## Listen for visitor clicks (`click`)
+
+The `click` event fires for `directions`, `phone`, `email`, `website`, and custom `cta` button taps — with opaque public IDs only (never internal database IDs) and without double-sending to Google Analytics or Tag Manager.
+
+```js
+const off = window.StoreRocket.on('click', (detail) => {
+  console.log(detail.action, detail.location?.name, detail.location_id, detail.placement);
+
+  // Intercept a custom CTA link and open your own modal instead
+  if (detail.action === 'cta' && detail.cta?.key === 'book-a-fitting') {
+    detail.preventDefault();
+    openBookingModal(detail.location);
+  }
+});
+
+// Unsubscribe later
+off();
+```
+
+### `click` payload
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `account` | string | The locator's public account ID. |
+| `provider` | string \| null | Active map provider (`mapbox`, `google`, or `maplibre`). |
+| `action` | string | One of `directions`, `phone`, `email`, `website`, or `cta`. |
+| `location` | object \| null | Sanitized public location (`id`, `slug`, `name`, `address`, `city`, `state`, `country`, `lat`, `lng`). |
+| `location_id` | string \| null | Opaque public location ID. |
+| `cta` | object \| null | Populated when `action === 'cta'`: `{ id, key, label, type }` (`id` is the opaque `b_...` CTA reference). |
+| `placement` | string \| null | Where the visitor tapped: `card`, `popup`, or `details`. |
+| `container` | Element | The locator's container DOM element. |
+| `preventDefault()` | function | Prevents default link navigation on cancelable click events (such as link CTAs). |
+
+## Supported events
+
+| Event | When it fires | Replays if late? |
+| --- | --- | --- |
+| `ready` | A locator finishes mounting. | Yes (once per mounted instance) |
+| `search` | A visitor search completes (`query`, `results`, `meta`). | No |
+| `filter` | Active filters change (`filters` array with opaque IDs). | No |
+| `select` | A visitor selects a location (`location`, `source`). | No |
+| `deselect` | A selected location closes (`location`, `source`). | No |
+| `click` | A visitor clicks Directions, Call, Email, Website, or a CTA button. | No |
+| `error` | A locator encounters an error (`error`). | No |
+| `destroy` | A locator instance is torn down. | No |
+
+Each event also dispatches a bubbling DOM `CustomEvent` named `storerocket:<event>` (for example `storerocket:click`) from the locator container element.
+
+## Scope listeners to one container
+
+When a page embeds more than one locator, pass `{ container }` or subscribe directly on the instance handle. Container-scoped listeners automatically unsubscribe when that locator is destroyed:
+
+```js
+// Option 1: scope on StoreRocket.on
+window.StoreRocket.on('click', handleClick, { container: '#retail-locator' });
+
+// Option 2: subscribe on a mounted handle
+const locator = window.StoreRocket.get('#retail-locator');
+locator?.on('click', handleClick);
+```
+
+For CTA buttons configured as **Tells your website** (with toggle states and `setPressed`/`getPressed`), see [Calls to action that tell your website](/widget/cta-click).

@@ -1,0 +1,173 @@
+---
+title: 'Public Search API'
+description: 'Read-only search, filter, and location detail endpoints for custom and AI-built store locator front-ends.'
+---
+
+The Public Search API v1 lets you build a custom store locator UI (React, Next.js, Hydrogen, Vue, mobile apps, or an AI-built storefront) backed by your live StoreRocket locations — without embedding a private write API key or freezing a static JSON export.
+
+<Note>
+  Most stores only need the standard embed from **Store Locator → Install**. Enable the Public Search API only when you are building a custom interface on top of StoreRocket data.
+</Note>
+
+## Enable and get your public token
+
+1. Open **Account → Public API** (`https://storerocket.io/app/developer/public-api`) in the StoreRocket dashboard.
+2. Switch **Enable Public Search API** on for the locator. It is off by default.
+3. Copy the locator's read-only **Base URL** containing its rotatable `pub_` token:
+
+```text
+https://storerocket.io/api/public/v1/pub_YOUR_TOKEN
+```
+
+4. *(Optional)* Add your exact website origins under **Allowed websites** (for example `https://www.yourstore.com`, one per line, no wildcards or paths) to restrict browser calls to your own domains.
+
+### Security rules
+
+- **No `Authorization` header:** Pass the `pub_` token in the URL path only. Sending a private Sanctum token or any `Authorization` header returns `400 SECRET_KEY_EXPOSED` with instructions to rotate the exposed key.
+- **Rotatable per locator:** Rotating the `pub_` key revokes the old Public Search API URL immediately without affecting your standard StoreRocket widget embeds or private management tokens.
+- **Active plan required:** Requests are gated by active subscription or trial status and API plan access on every hit (including warm cache hits).
+- **Opaque IDs only:** Every returned `id` is an opaque public string (location IDs, `f_...` filters, `g_...` groups, `b_...` calls to action, `m_...` markers, `t_...` types). Never send numeric database IDs.
+
+## Endpoints
+
+### List and search locations
+
+`GET /api/public/v1/{publicToken}/locations`
+
+Search nearby locations, filter by keywords or tags, check live open-now status, or load lightweight map pins.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `lat`, `lng` | number | — | Search center coordinates (must be provided together). Recommended for typed place search using a browser place picker. |
+| `near` | string | — | Place or postal code to geocode server-side (daily quota bounded; prefer browser place picker + `lat`/`lng`). |
+| `bounds` | string | — | Map viewport bounding box `sw_lat,sw_lng,ne_lat,ne_lng` (supports antimeridian wrap for pan-and-zoom map searches). |
+| `search` | string | — | Keyword filter across location names, addresses, cities, states, and postcodes (zero geocoding cost). |
+| `radius` | number | locator default | Search radius (`> 0` up to `20000`). Requires `lat`/`lng` or `near`. |
+| `unit` | string | `auto` | Distance unit: `mi`, `km`, or `auto` (resolves miles for US/GB/LR/MM and kilometers elsewhere from visitor country). |
+| `filters` | string | — | Comma-separated opaque filter IDs (`f_...`) from `GET /filters`. |
+| `match` | string | `grouped` | Filter matching mode: `grouped` (OR within a group, AND across groups), `any`, or `all`. |
+| `open_now` | boolean | `false` | Return only locations currently open in their own timezone (including dated special hours). |
+| `fallback` | boolean | `false` | When `true` and zero locations match inside `radius`, widen distance to return the nearest matching locations while keeping active filters (`meta.fallback: true`). |
+| `fields` | string | `full` | `full` returns full public location objects; `pins` returns compact map pin records (`id`, `name`, `lat`, `lng`, `marker_url`, `filter_ids`). |
+| `all` | boolean | `false` | With `fields=pins`, returns up to `5000` lightweight pins in one response. |
+| `limit` | integer | `50` | Page size (`1`–`500`, or up to `5000` when `all=true&fields=pins`). |
+| `offset` | integer | `0` | Pagination offset (`0`–`10000`). |
+
+<CodeGroup>
+
+```bash cURL
+curl -sG "https://storerocket.io/api/public/v1/pub_YOUR_TOKEN/locations" \
+  -d lat=30.2672 -d lng=-97.7431 -d radius=25 -d open_now=true
+```
+
+```js JavaScript
+const base = 'https://storerocket.io/api/public/v1/pub_YOUR_TOKEN';
+
+// 1. Load up to 5,000 lightweight map pins
+const pins = await fetch(`${base}/locations?all=true&fields=pins`).then((r) => r.json());
+
+// 2. Search nearby open locations (use browser Places / Mapbox Autocomplete for lat/lng)
+const nearby = await fetch(
+  `${base}/locations?lat=30.2672&lng=-97.7431&radius=25&unit=auto&open_now=true`
+).then((r) => r.json());
+```
+
+</CodeGroup>
+
+#### Response shape
+
+```json
+{
+  "data": [
+    {
+      "id": "gOJNZDQJn3",
+      "slug": "downtown-austin",
+      "name": "Downtown Austin",
+      "address": "600 Congress Ave",
+      "city": "Austin",
+      "state": "TX",
+      "postcode": "78701",
+      "country": "US",
+      "lat": 30.2672,
+      "lng": -97.7431,
+      "distance": 0.42,
+      "phone": "+1 (512) 555-0142",
+      "email": "austin@example.com",
+      "url": "https://example.com/austin",
+      "timezone": "America/Chicago",
+      "open_now": true,
+      "today_hours": {
+        "date": "2026-12-17",
+        "hours": "09:00-18:00",
+        "is_special": false,
+        "label": null,
+        "note": null
+      },
+      "hours": { "mon": "09:00-18:00", "tue": "09:00-18:00", "wed": "09:00-18:00", "thu": "09:00-18:00", "fri": "09:00-18:00", "sat": "10:00-17:00", "sun": "closed" },
+      "filters": [{ "id": "f_abc123", "name": "Custom Fitting", "slug": "custom-fitting", "group_id": "g_xyz789" }],
+      "fields": [],
+      "calls_to_action": [{ "id": "b_cta123", "key": "book-a-fitting", "title": "Book a fitting", "type": "url", "url": "https://example.com/book" }]
+    }
+  ],
+  "meta": {
+    "total": 1,
+    "count": 1,
+    "limit": 50,
+    "offset": 0,
+    "has_more": false,
+    "fields": "full",
+    "unit": "mi",
+    "radius": 25,
+    "center": { "lat": 30.2672, "lng": -97.7431 },
+    "fallback": false,
+    "filter_match": "grouped"
+  },
+  "links": {
+    "self": "https://storerocket.io/api/public/v1/pub_YOUR_TOKEN/locations?lat=30.2672&lng=-97.7431&radius=25&limit=50&offset=0",
+    "next": null,
+    "prev": null
+  }
+}
+```
+
+### Get a single location
+
+`GET /api/public/v1/{publicToken}/locations/{locationId}`
+
+Returns one visible location by its opaque `locationId` (from `GET /locations`), including weekly hours, dated special hours (`today_hours`, `open_now`), filters, custom fields, and calls to action. Hidden or cross-tenant IDs return `404 LOCATION_NOT_FOUND`.
+
+### List filters and filter groups
+
+`GET /api/public/v1/{publicToken}/filters`
+
+Returns visible named filters on shown locations (`data`), their filter group policies (`groups`, including `pick`: `one` or `many`, and `match`: `any` or `all`), and matching visible location counts (`location_count`).
+
+## Report visitor analytics
+
+Custom front-ends should report page views, committed searches, location clicks, CTA clicks, and filter selections directly from the visitor's browser using [`POST /events`](/api/public-search-events). That keeps your StoreRocket Analytics dashboards accurate and lets you verify live tracking health in **Account → Public API**.
+
+## Errors and headers
+
+Every response includes `X-Request-Id` and `Vary: Origin`. Successful `GET` reads return `Cache-Control: private, max-age=60`; errors and `POST /events` return `Cache-Control: private, no-store, max-age=0`. Errors follow a consistent structured format:
+
+```json
+{
+  "error": {
+    "code": "INVALID_PARAMETER",
+    "message": "lat and lng must be provided together.",
+    "param": "lng",
+    "remedy": "Pass both lat and lng numeric coordinates.",
+    "docs_url": "https://docs.storerocket.io/api/public-search",
+    "request_id": "req_..."
+  }
+}
+```
+
+| HTTP | Code | Meaning |
+| --- | --- | --- |
+| `400` | `SECRET_KEY_EXPOSED` | A private API key or `Authorization` header was sent to a public endpoint. Rotate the private key immediately. |
+| `403` | `ORIGIN_NOT_ALLOWED` | The browser `Origin`/`Referer` is not in this locator's Allowed websites list. |
+| `404` | `LOCATOR_NOT_FOUND` | Unknown `pub_` token, API switched off, inactive subscription/trial, or plan without API access. |
+| `404` | `LOCATION_NOT_FOUND` | Location does not exist, is hidden, or belongs to another locator. |
+| `422` | `INVALID_PARAMETER` | Invalid query parameter or incompatible filter/coordinate combination. |
+| `429` | `GEOCODE_LIMIT` / `RATE_LIMITED` | Daily `near=` geocode budget or per-minute read rate limit reached (`Retry-After` header included). |

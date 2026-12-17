@@ -87,6 +87,7 @@ Start with `list-store-locators`: every other tool takes a `locator_id` from it 
 | --- | --- | --- | --- |
 | `list-store-locators` | Your store locators | Your store locators: id, name, location count, status, plan | none |
 | `get-install-code` | Install code | The code that puts the locator on a website, placement steps, and whether it is live (last page seen in 30 days) | See locations |
+| `get-custom-ui-kit` | Custom UI kit | Read-only [Public Search API](/api/public-search) token, endpoints, `/events` starter snippet, and live tracking health when building a custom UI (requires Public Search API enabled in the dashboard) | See locations |
 | `list-locations` | Find locations | Up to 100 per page, filtered by name, address, city, state, country or postal code; `include` adds hours, filters, fields or calls_to_action | See locations |
 | `get-location` | Location details | One location with hours, categories, custom fields and buttons | See locations |
 | `list-filters` | Location categories | Category (filter) names with how many locations carry each | See locations |
@@ -115,7 +116,7 @@ Location tools call the [REST API](/api/introduction): the same validation, geoc
 | Prompt | What it asks the assistant |
 | --- | --- |
 | `weekly-demand-review` | Review the last 7 days: the numbers against the week before, unmet demand, the most clicked locations, and a few actions |
-| `install-store-locator` | Put the locator on a page with `get-install-code`, then call it again to confirm it is live |
+| `install-store-locator` | Put the locator on a page with `get-install-code` and confirm it is live (or use `get-custom-ui-kit` only when you explicitly ask for a custom UI) |
 
 ## Limits and errors
 
