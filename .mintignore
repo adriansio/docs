@@ -1,7 +1,8 @@
 # Keep unshipped Phoenix reference drafts out of this current API release.
-# The widget pages stay out except the CTA click guide (shipped 24.11.2026, linked from "Integration guides").
+# The widget pages stay out except shipped Integration guides (CTA click 24.11.2026, JS events 17.12.2026).
 widget/*
 !widget/cta-click.mdx
+!widget/javascript-events.mdx
 api/filters/
 api/analytics/
 images/
