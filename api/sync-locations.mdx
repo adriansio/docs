@@ -30,6 +30,7 @@ This updates the phone and Monday's hours. Omitted fields and other weekdays sta
 
 Use [writable field names](/api/locations/create#additional-fields), rather than sending a read response back as an update. For example, read responses contain `fields` arrays, but writes accept named objects.
 Send only fields your source system controls, so a sync preserves unrelated dashboard edits.
+Does your system know when a location opens? Send that day as [`goes_live_on`](/api/locations/create#open-on-a-later-day) and it appears by itself. Leave the field out once the day is over, unless the location was given that same day before.
 
 <Tip>
 An omitted `hours` value or `"hours": {}` preserves the schedule. `"hours": null` removes it, and `"hours": {"mon": null}` clears only Monday. PHP must preserve an empty JSON object as an object; the script below does this when reading your file. See the [opening-hours contract](/api/locations/update#opening-hours).

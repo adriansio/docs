@@ -20,6 +20,7 @@ Requires `location:create` and locator API access. Returns `200` and the [locati
 <ParamField body="lat" type="number">Latitude between -90 and 90.</ParamField>
 <ParamField body="lng" type="number">Longitude between -180 and 180.</ParamField>
 <ParamField body="visible" type="boolean">Whether the location is shown. Supply this explicitly when you need a particular visibility.</ParamField>
+<ParamField body="goes_live_on" type="string | null">The day a location that is not open yet appears on the locator by itself, such as `2027-01-15` or `2027-01-15T09:00`. It stays hidden until then. See [Open on a later day](#open-on-a-later-day).</ParamField>
 <ParamField body="hours" type="object">A full weekday schedule, or `{}` for no schedule.</ParamField>
 <ParamField body="phone" type="string">Phone number.</ParamField>
 <ParamField body="email" type="string">Email address.</ParamField>
@@ -141,6 +142,35 @@ Values are time-range strings, `closed`, or null for an unset day:
 ```
 
 Do not send an hours array or weekday objects containing `open`/`close` keys.
+
+## Open on a later day
+
+Send `goes_live_on` with a location that has not opened yet. It is saved now, stays hidden, and appears on the locator by itself when that day starts at the location, within about five minutes.
+
+```json
+{
+  "name":"Coming Soon Store",
+  "city":"Seattle",
+  "lat":47.6062,
+  "lng":-122.3321,
+  "goes_live_on":"2027-01-15"
+}
+```
+
+- **Format:** a day, `2027-01-15`, or a day and a time, `2027-01-15T09:00`. Both are read in the location's own time zone, so do not add `Z` or an offset. A location without a `timezone` takes the one its coordinates are in.
+- **In responses:** `goes_live_on` holds the day while the location waits, next to `"visible": false`. Once it is live, `visible` is `true` and `goes_live_on` is `null`.
+- **A day that has already come** returns `422`, and nothing is saved. Sending a location the same day it was already given is fine at any time, so a job that repeats it every night keeps working after the opening.
+- **The map position** has to be known by then. A location whose address was not found stays hidden until it has coordinates.
+
+| Input | Result |
+| --- | --- |
+| `"goes_live_on": "2027-01-15"` | Hidden until that day, whatever `visible` says beside it. A live location is hidden too |
+| Omit `goes_live_on` | Keep the day |
+| `"visible": true` alone, on a location that waits | Still waits, and the response shows both fields. A sync that sends `visible` for every location opens nothing early |
+| `"goes_live_on": null, "visible": true` | Take the day off and show the location now |
+| `"goes_live_on": null` | Take the day off. The location stays hidden |
+
+The same rules apply to [PATCH](/api/locations/update) and [PUT](/api/locations/put).
 
 ## Additional fields
 
