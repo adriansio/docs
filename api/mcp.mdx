@@ -91,7 +91,7 @@ Start with `list-store-locators`: every other tool takes a `locator_id` from it 
 | `list-locations` | Find locations | Up to 100 per page, filtered by name, address, city, state, country or postal code; `include` adds hours, filters, fields or calls_to_action | See locations |
 | `get-location` | Location details | One location with hours, categories, custom fields and buttons | See locations |
 | `list-filters` | Location categories | Category (filter) names with how many locations carry each | See locations |
-| `create-locations` | Add locations | Add 1 to 50 locations; the answer lists created and refused, with reasons | Add locations |
+| `create-locations` | Add locations | Add 1 to 50 locations; the answer lists created and refused, with reasons. One that opens later takes `goes_live_on` | Add locations |
 | `update-locations` | Update locations | Change 1 to 50 locations, each `{location_id, changes}`; only the fields sent change, as [PATCH](/api/locations/update) does | Edit locations |
 | `delete-location` | Delete a location | Delete one location, permanently | Delete locations |
 | `list-custom-fields` | Custom fields | Custom field names and types, with how many locations have a value, and whether the results list shows them | See locations |
@@ -110,6 +110,14 @@ Start with `list-store-locators`: every other tool takes a `locator_id` from it 
 Every tool declares its title, an output schema, and whether it reads, writes or deletes (read-only, destructive, idempotent and open-world hints).
 
 Location tools call the [REST API](/api/introduction): the same validation, geocoding and error messages. Custom field and button tools use the dashboard's own checks, and find a field or button by its name or title: the same names a location's `fields` and `callsToAction` take. Analytics tools return the same numbers as Analytics in the dashboard. Dates are `YYYY-MM-DD` in UTC, up to 366 days per request, 30 days by default. Analytics count what visitors did on the locator, not sales or store visits.
+
+### Locations that open later
+
+Tell the assistant when a location opens, and it sends that day as [`goes_live_on`](/api/locations/create#open-on-a-later-day):
+
+> Add these 12 stores. They open on January 15.
+
+The stores are saved now, stay hidden, and appear on the locator by themselves when the day starts at each one. `list-locations` and `get-location` show the day. To move it, name the new day. To open one sooner, ask for it to be shown now.
 
 ## Prompts
 

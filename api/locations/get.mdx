@@ -133,7 +133,9 @@ Successful reads and writes return `200` with a `data` object. The example below
 ```
 </ResponseExample>
 
-The full resource also includes `slug`, `visible`, `display_address`, address components, `timezone`, `email`, `url`, and social fields. `location_type` is a name or null; marker IDs are integers or null. Read `cover_image_url` for the cover, and send `cover` when writing it.
+The full resource also includes `slug`, `visible`, `goes_live_on`, `display_address`, address components, `timezone`, `email`, `url`, and social fields. `location_type` is a name or null; marker IDs are integers or null. Read `cover_image_url` for the cover, and send `cover` when writing it.
+
+`goes_live_on` is the day a hidden location [goes live by itself](/api/locations/create#open-on-a-later-day), such as `2027-01-15` or `2027-01-15T09:00` in its own time zone. It is null for every other location.
 
 `hours`, `filters`, `fields`, and `callsToAction` are included on GET only when requested with their include flags. No schedule returns `hours: null`. A write response includes these relationships automatically.
 

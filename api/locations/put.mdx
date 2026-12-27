@@ -109,6 +109,7 @@ Returns `200` and the [location resource](/api/locations/get#response-format), w
 - Omitted marker and location-type selections use the locator's defaults.
 - Omitted hours, null hours, and `{}` leave any existing hours unchanged. A nonempty hours object must include all seven days; it replaces the saved week.
 - Use PATCH for `hours:null` clearing or partial weekdays.
+- An omitted `goes_live_on` keeps the day a location goes live, also when the request sends `"visible": true`. Null takes the day off. See [Open on a later day](/api/locations/create#open-on-a-later-day).
 - Changing the address moves the pin during the request, unless you send `lat` or `lng`. An address found only roughly, such as its town or postcode area, keeps the pin, and `geocoding.status` is `approximate`. Send `"lat": null, "lng": null` to clear the pin and geocode the address. PUT also geocodes synchronously when either coordinate is missing or zero. See [addresses and coordinates](/api/errors#addresses-and-coordinates).
 - Send null to clear an optional text field such as `phone`, `email` or `url`. Omitting it keeps the saved value.
 

@@ -182,11 +182,13 @@ curl -X PATCH 'https://storerocket.io/api/v2/locators/LOCATOR_ID/special-hours/R
 Add `?includeSpecialHours=1` to [get a location](/api/locations/get) or [list locations](/api/locations/list) to see the dates that apply to each location after every rule is resolved, for a rolling window from two days ago to about two months ahead. A dated entry that runs past the window keeps its real `end_date` (or `null` when it has none).
 
 ```json
-"special_hours": {
-  "window": { "from": "2026-11-18", "to": "2027-01-20" },
-  "dates": [
-    { "name": "Thanksgiving", "start_date": "2026-11-26", "end_date": "2026-11-26", "hours": "closed", "note": null }
-  ]
+{
+  "special_hours": {
+    "window": { "from": "2026-11-18", "to": "2027-01-20" },
+    "dates": [
+      { "name": "Thanksgiving", "start_date": "2026-11-26", "end_date": "2026-11-26", "hours": "closed", "note": null }
+    ]
+  }
 }
 ```
 

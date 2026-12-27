@@ -15,7 +15,8 @@ Returns `200` and the [updated location](/api/locations/get#response-format), wi
 <ParamField body="phone" type="string | null">Change the phone, or send null to clear it.</ParamField>
 <ParamField body="name" type="string">If supplied, a nonempty string of at most 255 characters.</ParamField>
 <ParamField body="city" type="string">If supplied, a nonempty string of at most 255 characters.</ParamField>
-<ParamField body="visible" type="boolean">Show or hide the location. `false` is valid; null is not.</ParamField>
+<ParamField body="visible" type="boolean">Show or hide the location. `false` is valid; null is not. A location that waits for its `goes_live_on` day keeps waiting when you send only `true`.</ParamField>
+<ParamField body="goes_live_on" type="string | null">Hide the location until this day, such as `2027-01-15`, then show it by itself. Null takes the day off. See [Open on a later day](/api/locations/create#open-on-a-later-day).</ParamField>
 <ParamField body="hours" type="object | null">Update selected weekdays, send `{}` to preserve hours, or null to remove the schedule.</ParamField>
 <ParamField body="fields" type="object | null">Merge named custom fields. Null values remove attachments.</ParamField>
 <ParamField body="callsToAction" type="object | null">Merge named calls to action. Null values remove attachments.</ParamField>
@@ -141,6 +142,20 @@ Hours are an object, not an array. Avoid conflicting short and full names for th
 ```
 
 Supplied keys are added or updated; omitted keys keep their attachments. A key with a null value removes that attachment. `{}` does nothing. Null for the whole object clears every attachment of that kind from this location.
+
+## Open on a later day
+
+```json
+{"goes_live_on":"2027-01-15"}
+```
+
+This hides the location until 15 January starts there, then shows it. To show it sooner, send both fields:
+
+```json
+{"goes_live_on":null,"visible":true}
+```
+
+[Create a location](/api/locations/create#open-on-a-later-day) has the formats and every combination with `visible`.
 
 ## Filters, markers, types, and cover
 
